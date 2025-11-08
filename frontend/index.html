@@ -396,6 +396,10 @@
         @media (max-width: 480px) {
             .login-card { padding: 20px; border-radius: 12px; }
         }
+        /* 覆盖状态样式为徽章风格，提高识别度（不改动现有结构） */
+        .status-success { color: var(--accent); font-weight: 700; background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 999px; padding: 4px 10px; display: inline-block; }
+        .status-warning { color: var(--warning); font-weight: 700; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 999px; padding: 4px 10px; display: inline-block; }
+        .status-error { color: var(--danger); font-weight: 700; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 999px; padding: 4px 10px; display: inline-block; }
     </style>
 </head>
 <body>
@@ -2208,6 +2212,34 @@
                 document.getElementById('monitor-interval').value = savedInterval;
             }
         }
+        // UI增强：侧边栏图标与登录默认账号提示（不影响既有逻辑）
+        document.addEventListener('DOMContentLoaded', function() {
+            var tabs = [
+                { id: 'tab-dashboard', icon: '📊' },
+                { id: 'tab-assets', icon: '🗂️' },
+                { id: 'tab-monitoring', icon: '🛡️' },
+                { id: 'tab-batch-import', icon: '📥' },
+                { id: 'tab-reports', icon: '📤' }
+            ];
+            tabs.forEach(function(t) {
+                var btn = document.getElementById(t.id);
+                if (btn && !btn.querySelector('.tab-icon')) {
+                    var iconSpan = document.createElement('span');
+                    iconSpan.className = 'tab-icon';
+                    iconSpan.setAttribute('aria-hidden','true');
+                    iconSpan.textContent = t.icon;
+                    iconSpan.style.marginRight = '6px';
+                    btn.insertBefore(iconSpan, btn.firstChild);
+                }
+            });
+            var auxLeft = document.querySelector('.aux-left');
+            if (auxLeft && auxLeft.childNodes.length === 0) {
+                var tip = document.createElement('span');
+                tip.className = 'text-muted';
+                tip.textContent = '默认账号：admin / operator / auditor';
+                auxLeft.appendChild(tip);
+            }
+        });
     </script>
 </body>
 </html>
