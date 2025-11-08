@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网站监测系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px 20px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 20px;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            background: #667eea;
+            color: white;
+            border-radius: 10px;
+        }
+        
+        .tab:hover {
+            background: #f0f0f0;
+        }
+        
+        .tab.active:hover {
+            background: #667eea;
+        }
+        
+        .content {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a6fd8;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            vertical-align: middle;
+        }
+        
+        .table th {
+            background: #f8f9fa;
+            font-weight: bold;
+        }
+        
+        .table tr:hover {
+            background: #f8f9fa;
+        }
+        /* 表格防溢出优化 */
+        .table-container { overflow-x: auto; }
+        #assets-list { overflow-x: auto; }
+        .table { table-layout: fixed; }
+        .table th, .table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .table a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; max-width: 320px; }
+        /* 表格内按钮紧凑显示，防止换行 */
+        .table .btn { padding: 6px 10px; margin-right: 0; font-size: 13px; line-height: 1; }
+        /* 操作列固定宽度并禁止换行（并允许内容可见） */
+        .table th.actions, .table td.actions { width: 280px; }
+        .table td.actions { display: flex; align-items: center; justify-content: flex-start; gap: 8px; white-space: nowrap; overflow: visible; }
+        .table td.actions .btn { flex: 0 0 auto; }
+        /* 信息列显示完整：允许换行与断词 */
+        .table th.info-cell, .table td.info-cell { white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; overflow-wrap: anywhere; }
+        
+        .status-success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .status-warning {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        
+        .status-error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+        /* 最近监控结果表专属布局修正（回退到稳定版本） */
+        .recent-results-table { table-layout: fixed; }
+        .recent-results-table th, .recent-results-table td { 
+            vertical-align: middle; 
+            text-align: left; 
+        }
+        .recent-results-table th.info-cell, .recent-results-table td.info-cell { width: 480px; }
+        .recent-results-table th.last-check, .recent-results-table td.last-check { width: 140px; white-space: nowrap; }
+        .recent-results-table th.actions, .recent-results-table td.actions { width: 220px; }
+        /* 保持单元格为标准表格单元，避免flex影响行高 */
+        .recent-results-table td.actions { display: table-cell; white-space: nowrap; }
+        /* 使用内部包裹实现水平/垂直居中，且不破坏行高同步 */
+        .recent-results-table td.actions .actions-wrap { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; height: 100%; }
+        .recent-results-table td.actions .btn { flex: 0 0 auto; }
+        /* 链接回退为单行省略，避免撑高行 */
+        /* 允许URL等内容在最近结果表中换行，长词断行 */
+        .recent-results-table a { white-space: normal; overflow: visible; text-overflow: clip; display: inline; max-width: none; word-break: break-word; overflow-wrap: anywhere; }
+        /* 左侧列宽设置，保证布局稳定且支持换行 */
+        .recent-results-table th:nth-child(1), .recent-results-table td:nth-child(1) { width: 180px; }
+        .recent-results-table th:nth-child(2), .recent-results-table td:nth-child(2) { width: 260px; }
+        .recent-results-table th:nth-child(3), .recent-results-table td:nth-child(3) { width: 140px; white-space: nowrap; }
+        .recent-results-table th:nth-child(4), .recent-results-table td:nth-child(4) { width: 140px; }
+        .recent-results-table th:nth-child(5), .recent-results-table td:nth-child(5) { width: 100px; white-space: nowrap; }
+        .recent-results-table th:nth-child(6), .recent-results-table td:nth-child(6) { width: 100px; white-space: nowrap; }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .alert-error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 固定四列，均匀排列 */
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .batch-import-area {
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .batch-import-area.dragover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        
+        .monitoring-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* 用户状态栏 */
+        .user-bar { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin:10px 0; }
+        .user-info { color:#fff; background:#667eea; border-radius:16px; padding:4px 10px; font-size:13px; }
+        .logout-btn { padding:6px 10px; border:1px solid #ddd; border-radius:6px; background:#fff; cursor:pointer; font-size:13px; }
+        /* 详情弹窗样式 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal {
+            width: 800px;
+            max-width: 90vw;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid #eee;
+        }
+        .modal-body {
+            padding: 16px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .kv-row { display:flex; gap:8px; margin-bottom:6px; }
+        .kv-key { color:#6b7280; width:120px; }
+        .kv-val { flex:1; }
+        /* 修改密码弹窗内输入框：行高/高度加倍，便于输入 */
+        #changePwdOverlay .modal-body input[type="password"],
+        #changePwdOverlay .modal-body input[type="text"],
+        #changePwdOverlay .modal-body input[type="email"] {
+            height: 56px;
+            line-height: 56px;
+            padding: 12px 14px;
+            font-size: 16px;
+        }
+        /* 仪表盘筛选窗口：将行高调高一倍 */
+        #recent-filter-text,
+        #recent-filter-status,
+        #recent-filter-type {
+            height: 56px;
+            line-height: 56px;
+            padding: 12px 14px;
+            font-size: 16px;
+        }
+
+        /* 登录页样式（简约大气） */
+        .login-container { 
+            display: flex; align-items: center; justify-content: center; 
+            min-height: 100vh; 
+            background: radial-gradient(1200px 600px at 10% 10%, rgba(46,134,171,0.25), transparent 60%),
+                        radial-gradient(800px 400px at 90% 20%, rgba(162,59,114,0.20), transparent 60%),
+                        linear-gradient(135deg, #0f172a 0%, #172a46 35%, #0F4C81 70%, #2E86AB 100%);
+        }
+        .login-form { flex: 1; padding: 40px; display: flex; align-items: center; justify-content: center; }
+        .login-card { width: 100%; max-width: 520px; background: rgba(255,255,255,0.96); border: 1px solid rgba(229,231,235,0.8); border-radius: 14px; padding: 28px; box-shadow: 0 16px 40px rgba(0,0,0,0.22); backdrop-filter: saturate(160%) blur(2px); }
+        .login-title { font-size: 26px; font-weight: 600; color: #0f172a; margin-bottom: 18px; letter-spacing: 0.5px; }
+
+        .role-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+        .role-item { border: 1px solid #ddd; border-radius: 10px; padding: 12px; cursor: pointer; background: #fff; display: flex; align-items: center; gap: 10px; min-height: 80px; }
+        .role-item:hover { border-color: #2E86AB; }
+        .role-item.active.admin { border: 2px solid #2E86AB; background: rgba(46,134,171,0.1); }
+        .role-item.active.operator { border: 2px solid #A23B72; background: rgba(162,59,114,0.1); }
+            .role-item.active.auditor { border: 2px solid #F18F01; background: rgba(241,143,1,0.1); }
+            /* 简约登录表单样式 */
+            .form-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+            .form-row label { font-size: 14px; color: #333; }
+            .login-select { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; background: #fff; }
+            .login-select:focus { border-color: var(--role-color,#2E86AB); outline: none; box-shadow: 0 0 0 3px rgba(46,134,171,0.15); }
+        .role-icon { width: 32px; height: 32px; }
+        .role-text { display: flex; flex-direction: column; }
+        .role-name { font-size: 16px; font-weight: bold; }
+        .role-desc { font-size: 12px; color: #666; }
+
+        .input-row { display: flex; align-items: center; gap: 8px; border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px; height: 48px; }
+        .input-row:focus-within { border-color: var(--role-color,#2E86AB); }
+        .input-row svg { width: 20px; height: 20px; color: #999; }
+        .input-row input { border: none; outline: none; flex: 1; font-size: 14px; }
+        .aux-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+        .aux-left { display: flex; align-items: center; gap: 8px; color: #666; }
+        .aux-right { display: flex; align-items: center; gap: 12px; }
+        .aux-link { font-size: 14px; color: var(--role-color,#2E86AB); cursor: pointer; }
+        .login-btn { width: 100%; height: 56px; border: none; border-radius: 8px; background: #ccc; color: #fff; font-size: 16px; cursor: not-allowed; margin-top: 16px; }
+        .login-btn.enabled { cursor: pointer; }
+
+        .login-error { color: #E53935; font-size: 13px; margin-top: 8px; min-height: 18px; }
+        .login-success { color: #43A047; font-size: 13px; margin-top: 8px; min-height: 18px; }
+
+        /* 改密弹窗动作区与提示 */
+        .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top: 12px; }
+        .text-muted { color:#6b7280; font-size:13px; }
+
+        /* 响应式细节优化 */
+        @media (max-width: 480px) {
+            .login-card { padding: 20px; border-radius: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录页容器 -->
+    <div class="login-container" id="login-container" style="display:flex;">
+        <div class="login-form">
+            <div class="login-card">
+                <div class="login-title">系统登录</div>
+                <div class="form-row">
+                    <label for="role-select">身份</label>
+                    <select id="role-select" class="login-select">
+                        <option value="">请选择身份</option>
+                        <option value="管理员">管理员</option>
+                        <option value="操作员">操作员</option>
+                        <option value="审计员">审计员</option>
+                    </select>
+                </div>
+                <div class="input-row" id="user-row">
+                    <svg viewBox="0 0 24 24"><path fill="#999" d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5m0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5Z"/></svg>
+                    <input type="text" id="login-username" placeholder="请输入账号" />
+                </div>
+                <div class="input-row" id="pass-row">
+                    <svg viewBox="0 0 24 24"><path fill="#999" d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4m6-8h-1V7a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2m-9-2a3 3 0 0 1 6 0v2H9V7Z"/></svg>
+                    <input type="password" id="login-password" placeholder="请输入密码" />
+                </div>
+                <div class="aux-row">
+                    <div class="aux-left"></div>
+                    <div class="aux-right"><span class="aux-link" id="switch-role" style="display:none;">切换角色</span></div>
+                </div>
+                <button id="login-btn" class="login-btn">登录</button>
+                <div class="login-error" id="login-error"></div>
+                <div class="login-success" id="login-success"></div>
+            </div>
+        </div>
+    </div>
+    <!-- 首次登录强制修改密码弹窗 -->
+    <div id="changePwdOverlay" class="modal-overlay" style="display:none;">
+        <div class="modal" role="dialog" aria-labelledby="changePwdTitle">
+            <div class="modal-header">
+                <h3 id="changePwdTitle">首次登录需修改密码</h3>
+            </div>
+            <div class="modal-body">
+                <p id="changePwdReason" class="text-muted">为保障安全，请设置符合要求的新密码。</p>
+                <div class="form-row">
+                    <label for="current-password">当前密码</label>
+                    <input type="password" id="current-password" placeholder="请输入当前密码">
+                </div>
+                <div class="form-row">
+                    <label for="new-password">新密码</label>
+                    <input type="password" id="new-password" placeholder="至少8位，含大小写、数字、符号">
+                </div>
+                <div class="form-row">
+                    <label for="confirm-password">确认新密码</label>
+                    <input type="password" id="confirm-password" placeholder="再次输入新密码">
+                </div>
+                <div id="pwd-hints" class="alert" style="margin-top:8px;"></div>
+                <div class="modal-actions">
+                    <button id="change-pwd-submit" class="btn btn-primary" disabled>确认修改</button>
+                    <button id="change-pwd-logout" class="btn btn-danger">退出登录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container" id="app-container" style="display:none;">
+        <div class="header">
+            <h1>网站监测系统</h1>
+            <p>全面的网站资产管理和监控解决方案</p>
+        </div>
+        <div id="user-bar" class="user-bar" style="display:none;">
+            <span id="user-info" class="user-info">未登录</span>
+            <button id="change-password-btn" class="logout-btn">更改密码</button>
+            <button id="logout-btn" class="logout-btn">退出</button>
+        </div>
+        
+        <div class="tabs">
+            <button id="tab-dashboard" class="tab active" onclick="showSectionWithRoleCheck('dashboard')">仪表盘</button>
+            <button id="tab-assets" class="tab" onclick="showSectionWithRoleCheck('assets')">资产管理</button>
+            <button id="tab-monitoring" class="tab" onclick="showSectionWithRoleCheck('monitoring')">监控管理</button>
+            <button id="tab-batch-import" class="tab" onclick="showSectionWithRoleCheck('batch-import')">批量导入</button>
+            <button id="tab-reports" class="tab" onclick="showSectionWithRoleCheck('reports')">报告导出</button>
+        </div>
+        
+        <div class="content">
+            <!-- 仪表盘 -->
+            <div id="dashboard" class="section active">
+                <h2>系统概览</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-assets">0</div>
+                        <div class="stat-label">总资产数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="active-monitors">0</div>
+                        <div class="stat-label">活跃监控</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-checks">0</div>
+                        <div class="stat-label">总检查次数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="error-count">0</div>
+                        <div class="stat-label">错误次数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="connectivity-status">-</div>
+                        <div class="stat-label">网页连通性(正常/告警)</div>
+                    </div>
+                    <div class="stat-card" title="提示包括IP变化（常见于CDN）等正常波动，并不等同于劫持">
+                        <div class="stat-number" id="dns-status">-</div>
+                        <div class="stat-label">DNS解析(正常/告警)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="tamper-status">-</div>
+                        <div class="stat-label">页面篡改(正常/告警)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="avg-response-time">-</div>
+                        <div class="stat-label">平均响应时间(ms)</div>
+                    </div>
+                </div>
+                
+                <h3>最近监控结果</h3>
+                <div id="recent-results"></div>
+            </div>
+            
+            <!-- 资产管理 -->
+            <div id="assets" class="section">
+                <h2>资产管理</h2>
+                <button class="btn btn-primary" onclick="showAddAssetForm()">添加资产</button>
+                <button id="batch-delete-btn" class="btn btn-danger" onclick="batchDeleteAssets()" disabled>批量删除资产</button>
+                <button class="btn" onclick="loadAssets()">刷新资产列表</button>
+                
+                <div id="asset-form" style="display: none; margin-top: 20px;">
+                    <h3>添加新资产</h3>
+                    <form id="asset-form-element">
+                        <div class="form-group">
+                            <label for="asset-name">资产名称 *</label>
+                            <input type="text" id="asset-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="asset-url">URL *</label>
+                            <input type="url" id="asset-url" required placeholder="https://example.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="asset-ip">IP地址</label>
+                            <input type="text" id="asset-ip" placeholder="可选，自动获取">
+                        </div>
+                        <div class="form-group">
+                            <label for="asset-type">系统类型</label>
+                            <select id="asset-type">
+                                <option value="">请选择</option>
+                                <option value="web">Web应用</option>
+                                <option value="api">API服务</option>
+                                <option value="portal">门户网站</option>
+                                <option value="other">其他</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-success">保存</button>
+                        <button type="button" class="btn" onclick="hideAddAssetForm()">取消</button>
+                    </form>
+                </div>
+                
+                <h3>资产列表</h3>
+                <div id="assets-list"></div>
+            </div>
+            
+            <!-- 监控管理 -->
+            <div id="monitoring" class="section">
+                <h2>监控管理</h2>
+                
+                <!-- 监控参数设置 -->
+                <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                    <h3>监控参数设置</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 15px;">
+                        <div class="form-group">
+                            <label for="monitor-timeout">页面超时时间（秒）</label>
+                            <input type="number" id="monitor-timeout" value="10" min="5" max="60" style="width: 100%;">
+                            <small style="color: #666;">建议：5-30秒</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="monitor-interval">监测频率（秒）</label>
+                            <input type="number" id="monitor-interval" value="60" min="30" max="3600" style="width: 100%;">
+                            <small style="color: #666;">建议：30-300秒</small>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button class="btn btn-success" onclick="applyMonitoringSettings()">应用设置</button>
+                        <button class="btn" onclick="resetMonitoringSettings()">重置默认值</button>
+                    </div>
+                </div>
+                
+                <div class="monitoring-controls">
+                    <button class="btn btn-primary" onclick="loadAssetsForMonitoring()">刷新资产列表</button>
+                    <button class="btn btn-success" onclick="startAllMonitoring()">启动全部监控</button>
+                    <button class="btn btn-danger" onclick="stopAllMonitoring()">停止全部监控</button>
+                </div>
+                <div id="monitoring-assets-list"></div>
+            </div>
+
+            <!-- 详情弹窗（全局） -->
+            <div id="asset-details-overlay" class="modal-overlay">
+                <div class="modal">
+                    <div class="modal-header">
+                        <div id="asset-details-title">资产画像</div>
+                        <div>
+                            <button class="btn" onclick="closeAssetDetailsModal()">关闭</button>
+                        </div>
+                    </div>
+                    <div id="asset-details-body" class="modal-body">加载中...</div>
+                </div>
+            </div>
+
+            <!-- 批量导入 -->
+            <div id="batch-import" class="section">
+                <h2>批量导入</h2>
+                <div class="batch-import-area" id="drop-zone">
+                    <p>拖拽文件到此处或点击选择文件</p>
+                    <input type="file" id="file-input" accept=".txt,.csv" style="display: none;">
+                    <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">选择文件</button>
+                </div>
+                
+                <div class="form-group">
+                    <label for="batch-data">或直接粘贴数据（支持“名称 URL;名称 URL;...”或每行一个URL）</label>
+                    <textarea id="batch-data" rows="10" placeholder="示例：官网 https://example1.com;门户 https://example2.com&#10;也支持每行一个URL：&#10;https://example3.com&#10;https://example4.com"></textarea>
+                </div>
+                <button class="btn btn-success" onclick="importBatchData()">导入数据</button>
+                
+                <div id="import-results"></div>
+            </div>
+            
+            <!-- 报告导出 -->
+            <div id="reports" class="section">
+                <h2>报告导出</h2>
+                <div class="form-group">
+                    <label>选择导出类型</label>
+                    <div>
+                        <button class="btn btn-primary" onclick="exportAssets()">导出资产列表</button>
+                        <button class="btn btn-primary" onclick="exportMonitoringResults()">导出监控结果</button>
+                        <button class="btn btn-primary" onclick="exportComprehensiveReport()">导出综合报告</button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="export-format">导出格式</label>
+                    <select id="export-format">
+                        <option value="csv">CSV</option>
+                        <option value="json">JSON</option>
+                        <option value="excel">EXCEL</option>
+                        <option value="word">WORD</option>
+                        <option value="pdf">PDF</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在处理中...</p>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000/api';
+        let __changePwdShowing = false;
+        const ROLE_ALLOWED_SECTIONS = {
+            '管理员': ['assets', 'batch-import'],
+            '操作员': ['dashboard', 'monitoring'],
+            '审计员': ['reports']
+        };
+        function updateTabsForRole(role) {
+            const allowed = ROLE_ALLOWED_SECTIONS[role] || [];
+            const tabs = [
+                { id: 'tab-dashboard', section: 'dashboard' },
+                { id: 'tab-assets', section: 'assets' },
+                { id: 'tab-monitoring', section: 'monitoring' },
+                { id: 'tab-batch-import', section: 'batch-import' },
+                { id: 'tab-reports', section: 'reports' }
+            ];
+            tabs.forEach(t => {
+                const el = document.getElementById(t.id);
+                if (!el) return;
+                const isAllowed = allowed.includes(t.section);
+                el.style.display = isAllowed ? '' : 'none';
+                el.disabled = !isAllowed;
+            });
+        }
+        function showDefaultSectionForRole(role) {
+            const allowed = ROLE_ALLOWED_SECTIONS[role] || [];
+            const fallback = allowed[0] || 'dashboard';
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            const sectionEl = document.getElementById(fallback);
+            const tabEl = document.getElementById(`tab-${fallback.replace(/\s+/g,'-')}`);
+            if (sectionEl) sectionEl.classList.add('active');
+            if (tabEl) tabEl.classList.add('active');
+            switch(fallback) {
+                case 'dashboard':
+                    loadDashboard(); break;
+                case 'assets':
+                    loadAssets(); break;
+                case 'monitoring':
+                    loadAssetsForMonitoring(); break;
+            }
+        }
+        function showSectionWithRoleCheck(sectionId) {
+            const role = localStorage.getItem('auth_role');
+            const allowed = ROLE_ALLOWED_SECTIONS[role] || [];
+            if (!allowed.includes(sectionId)) {
+                showError('无权限访问该模块');
+                return;
+            }
+            showSection(sectionId);
+        }
+        
+        // 显示加载状态
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+        }
+        
+        // 隐藏加载状态
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+        }
+        
+        // 显示错误信息
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'alert alert-error';
+            errorDiv.textContent = message;
+            document.querySelector('.content').insertBefore(errorDiv, document.querySelector('.content').firstChild);
+            setTimeout(() => errorDiv.remove(), 5000);
+        }
+        
+        // 显示成功信息
+        function showSuccess(message) {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'alert alert-success';
+            successDiv.textContent = message;
+            document.querySelector('.content').insertBefore(successDiv, document.querySelector('.content').firstChild);
+            setTimeout(() => successDiv.remove(), 5000);
+        }
+
+        // 前端强密码校验：至少8位，含大小写、数字、符号
+        function isStrongPassword(pwd) {
+            if (!pwd || pwd.length < 8) return false;
+            const hasLower = /[a-z]/.test(pwd);
+            const hasUpper = /[A-Z]/.test(pwd);
+            const hasDigit = /\d/.test(pwd);
+            const hasSymbol = /[^A-Za-z0-9]/.test(pwd);
+            return hasLower && hasUpper && hasDigit && hasSymbol;
+        }
+
+        function openChangePwdModal(reason) {
+            const overlay = document.getElementById('changePwdOverlay');
+            const reasonEl = document.getElementById('changePwdReason');
+            const currentEl = document.getElementById('current-password');
+            const newEl = document.getElementById('new-password');
+            const confirmEl = document.getElementById('confirm-password');
+            const submitBtn = document.getElementById('change-pwd-submit');
+            const hints = document.getElementById('pwd-hints');
+            if (!overlay || !submitBtn) return;
+            __changePwdShowing = true;
+            overlay.style.display = 'flex';
+            if (reasonEl && reason) reasonEl.textContent = reason;
+            if (currentEl) currentEl.value = '';
+            if (newEl) newEl.value = '';
+            if (confirmEl) confirmEl.value = '';
+            if (hints) hints.textContent = '密码要求：至少8位，包含大小写字母、数字与符号';
+            submitBtn.disabled = true;
+            if (currentEl) currentEl.focus();
+        }
+
+        function closeChangePwdModal() {
+            const overlay = document.getElementById('changePwdOverlay');
+            if (overlay) overlay.style.display = 'none';
+            __changePwdShowing = false;
+        }
+
+        function setupChangePasswordHandlers() {
+            const currentEl = document.getElementById('current-password');
+            const newEl = document.getElementById('new-password');
+            const confirmEl = document.getElementById('confirm-password');
+            const submitBtn = document.getElementById('change-pwd-submit');
+            const logoutBtn = document.getElementById('change-pwd-logout');
+            const hints = document.getElementById('pwd-hints');
+            if (!submitBtn) return;
+            function updateSubmitState() {
+                const cur = (currentEl && currentEl.value) || '';
+                const np = (newEl && newEl.value) || '';
+                const cp = (confirmEl && confirmEl.value) || '';
+                let msg = '';
+                if (!isStrongPassword(np)) {
+                    msg = '新密码不符合要求：至少8位，包含大小写字母、数字与符号';
+                } else if (np !== cp) {
+                    msg = '两次输入的新密码不一致';
+                }
+                submitBtn.disabled = !(cur && isStrongPassword(np) && np === cp);
+                if (hints) {
+                    hints.className = submitBtn.disabled ? 'alert alert-error' : 'alert alert-success';
+                    hints.textContent = submitBtn.disabled ? (msg || '请填写完整信息') : '新密码通过校验，可以提交';
+                }
+            }
+            if (currentEl) currentEl.addEventListener('input', updateSubmitState);
+            if (newEl) newEl.addEventListener('input', updateSubmitState);
+            if (confirmEl) confirmEl.addEventListener('input', updateSubmitState);
+
+            if (submitBtn) submitBtn.addEventListener('click', async () => {
+                const cur = (currentEl && currentEl.value) || '';
+                const np = (newEl && newEl.value) || '';
+                const cp = (confirmEl && confirmEl.value) || '';
+                if (!cur || !isStrongPassword(np) || np !== cp) return;
+                try {
+                    submitBtn.disabled = true;
+                    await apiCall('/auth/change-password', {
+                        method: 'POST',
+                        body: JSON.stringify({ current_password: cur, new_password: np })
+                    });
+                    closeChangePwdModal();
+                    showSuccess('密码修改成功');
+                    try {
+                        const me = await apiCall('/auth/me');
+                        setUserBar(me.user || null);
+                    } catch(e) {}
+                    // 修改成功后再加载仪表盘
+                    loadDashboard();
+                } catch (err) {
+                    showError(err.message || '修改密码失败');
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+            if (logoutBtn) logoutBtn.addEventListener('click', async () => {
+                try { await apiCall('/auth/logout', { method: 'POST' }); } catch(e) {}
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('auth_user');
+                localStorage.removeItem('auth_role');
+                closeChangePwdModal();
+                const loginCt = document.getElementById('login-container');
+                const appCt = document.getElementById('app-container');
+                if (loginCt) loginCt.style.display = 'flex';
+                if (appCt) appCt.style.display = 'none';
+                const bar = document.getElementById('user-bar');
+                if (bar) bar.style.display = 'none';
+            });
+        }
+        
+        // 切换标签页
+        function showSection(sectionId) {
+            // 隐藏所有section
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // 移除所有标签的active状态
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 显示选中的section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // 激活对应的标签
+            event.target.classList.add('active');
+            
+            // 根据section加载数据
+            switch(sectionId) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'assets':
+                    loadAssets();
+                    break;
+                case 'monitoring':
+                    loadAssetsForMonitoring();
+                    break;
+            }
+        }
+        
+        // API调用函数
+        async function apiCall(endpoint, options = {}) {
+            try {
+                const token = localStorage.getItem('auth_token');
+                const headers = {
+                    'Content-Type': 'application/json',
+                };
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    headers,
+                    ...options
+                });
+                let data;
+                try { data = await response.json(); } catch(e) { data = {}; }
+                if (response.status === 401) {
+                    // 令牌无效或未登录，回到登录页
+                    localStorage.removeItem('auth_token');
+                    const loginCt = document.getElementById('login-container');
+                    const appCt = document.getElementById('app-container');
+                    if (loginCt) loginCt.style.display = 'flex';
+                    if (appCt) appCt.style.display = 'none';
+                    const bar = document.getElementById('user-bar');
+                    if (bar) bar.style.display = 'none';
+                    throw new Error(data.error || '未授权或登录已过期');
+                }
+                if (response.status === 403) {
+                    const msg = (data && data.error) || '';
+                    if (msg.includes('必须修改密码')) {
+                        if (!__changePwdShowing) openChangePwdModal(msg);
+                        throw new Error(msg || '需修改密码');
+                    }
+                    throw new Error(msg || '禁止访问');
+                }
+                if (!response.ok) {
+                    throw new Error(data.error || 'API调用失败');
+                }
+                return data;
+            } catch (error) {
+                console.error('API调用错误:', error);
+                throw error;
+            }
+        }
+
+        function setUserBar(user) {
+            const bar = document.getElementById('user-bar');
+            const info = document.getElementById('user-info');
+            if (!bar || !info) return;
+            const username = (user && user.username) || localStorage.getItem('auth_user') || '用户';
+            const role = (user && user.role) || localStorage.getItem('auth_role') || '未知角色';
+            info.textContent = `${username}（${role}）`;
+            bar.style.display = '';
+            updateTabsForRole(role);
+        }
+
+        // 登录交互逻辑与初始化
+        (function setupLogin() {
+            const roleSelect = document.getElementById('role-select');
+            if (!roleSelect) return; // 登录页存在时才初始化
+            let selectedRole = roleSelect.value || null;
+            const colorMap = { '管理员': '#2E86AB', '操作员': '#A23B72', '审计员': '#F18F01' };
+            roleSelect.addEventListener('change', () => {
+                selectedRole = roleSelect.value || null;
+                document.documentElement.style.setProperty('--role-color', colorMap[selectedRole] || '#2E86AB');
+                updateLoginButtonState();
+            });
+
+            const usernameEl = document.getElementById('login-username');
+            const passwordEl = document.getElementById('login-password');
+            const loginBtn = document.getElementById('login-btn');
+            const errorEl = document.getElementById('login-error');
+            const successEl = document.getElementById('login-success');
+
+            function updateLoginButtonState() {
+                if (!loginBtn || !usernameEl || !passwordEl) return;
+                const enabled = (selectedRole && selectedRole.length > 0) && usernameEl.value.trim() && passwordEl.value.trim();
+                loginBtn.classList.toggle('enabled', !!enabled);
+                loginBtn.style.background = enabled ? 'var(--role-color,#2E86AB)' : '#ccc';
+                loginBtn.style.cursor = enabled ? 'pointer' : 'not-allowed';
+            }
+            if (usernameEl) usernameEl.addEventListener('input', updateLoginButtonState);
+            if (passwordEl) passwordEl.addEventListener('input', updateLoginButtonState);
+
+            if (loginBtn) loginBtn.addEventListener('click', async () => {
+                if (!loginBtn.classList.contains('enabled')) return;
+                try {
+                    if (errorEl) errorEl.textContent = '';
+                    if (successEl) successEl.textContent = '';
+                    loginBtn.disabled = true; loginBtn.textContent = '登录中...';
+                    const data = await apiCall('/auth/login', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            username: (usernameEl && usernameEl.value || '').trim(),
+                            password: (passwordEl && passwordEl.value || '').trim(),
+                            role: selectedRole
+                        })
+                    });
+                    const token = data.token;
+                    localStorage.setItem('auth_token', token);
+                    // 保存用户与角色信息
+                    const user = data.user || { username: (usernameEl && usernameEl.value || '').trim(), role: selectedRole };
+                    localStorage.setItem('auth_user', user.username || '');
+                    localStorage.setItem('auth_role', user.role || '');
+                    const remember = document.getElementById('remember-me') && document.getElementById('remember-me').checked;
+                    if (!remember) {
+                        window.addEventListener('beforeunload', () => localStorage.removeItem('auth_token'));
+                    }
+                    if (successEl) successEl.textContent = `登录成功，正在跳转至 ${selectedRole} 首页...`;
+                    // 展示主应用
+                    const loginCt = document.getElementById('login-container');
+                    const appCt = document.getElementById('app-container');
+                    if (loginCt) loginCt.style.display = 'none';
+                    if (appCt) appCt.style.display = '';
+                    setUserBar(user);
+                    // 首次登录需改密则弹窗，否则加载首页
+                    if (user && user.must_change_password) {
+                        openChangePwdModal('首次登录必须修改密码');
+                    } else {
+                        showDefaultSectionForRole(user.role);
+                    }
+                } catch (err) {
+                    if (errorEl) errorEl.textContent = err.message || '登录失败';
+                } finally {
+                    loginBtn.disabled = false; loginBtn.textContent = '登录';
+                }
+            });
+        })();
+
+        async function initApp() {
+            const token = localStorage.getItem('auth_token');
+            const loginCt = document.getElementById('login-container');
+            const appCt = document.getElementById('app-container');
+            if (token) {
+                try {
+                    const me = await apiCall('/auth/me');
+                    if (loginCt) loginCt.style.display = 'none';
+                    if (appCt) appCt.style.display = '';
+                    setUserBar(me.user || null);
+                    if (me && me.user && me.user.must_change_password) {
+                        openChangePwdModal('首次登录必须修改密码');
+                    } else {
+                        showDefaultSectionForRole(user ? user.role : (localStorage.getItem('auth_role') || '操作员'));
+                    }
+                    return;
+                } catch (e) {
+                    localStorage.removeItem('auth_token');
+                }
+            }
+            if (loginCt) loginCt.style.display = 'flex';
+            if (appCt) appCt.style.display = 'none';
+        }
+        
+        // 加载仪表盘数据
+        async function loadDashboard() {
+            try {
+                showLoading();
+                
+                // 获取统计数据
+                const stats = await apiCall('/stats/overview');
+                
+                document.getElementById('total-assets').textContent = stats.data.total_assets;
+                document.getElementById('total-checks').textContent = stats.data.total_checks;
+                document.getElementById('error-count').textContent = stats.data.status_distribution.error || 0;
+                // 关键状态显示（24小时内）
+                if (stats.data.key_status) {
+                    const k = stats.data.key_status;
+                    const fmt2 = (obj) => {
+                        const s = (obj && obj.success) || 0;
+                        const alerts = ((obj && obj.warning) || 0) + ((obj && obj.error) || 0);
+                        return `${s}/${alerts}`;
+                    };
+                    document.getElementById('connectivity-status').textContent = fmt2(k.connectivity);
+                    document.getElementById('dns-status').textContent = fmt2(k.dns);
+                    document.getElementById('tamper-status').textContent = fmt2(k.tampering);
+                }
+                
+                // 获取所有资产的最新状态
+                const latestStatus = await apiCall('/monitor/latest-status');
+                displayRecentResults(latestStatus.data);
+
+                // 计算并显示平均响应时间（单位：ms）
+                try {
+                    const times = (latestStatus.data || [])
+                        .map(r => r && r.response_time)
+                        .filter(t => typeof t === 'number' && isFinite(t));
+                    const avg = times.length
+                        ? Math.round(times.reduce((a, b) => a + b, 0) / times.length)
+                        : '-';
+                    document.getElementById('avg-response-time').textContent = avg;
+                } catch (e) {
+                    document.getElementById('avg-response-time').textContent = '-';
+                }
+                
+            } catch (error) {
+                showError('加载仪表盘数据失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // 显示最近结果（支持筛选与按钮可见性优化）
+        function displayRecentResults(results) {
+            // 保存最新数据以供筛选重渲染
+            window.__recentResultsAll = results || window.__recentResultsAll || [];
+            // 初始化分页为第1页，每页100条
+            if (!window.__recentPage) window.__recentPage = 1;
+            window.__recentPageSize = 100;
+            renderRecentResults();
+        }
+
+        function renderRecentResults() {
+            const container = document.getElementById('recent-results');
+            const all = Array.isArray(window.__recentResultsAll) ? window.__recentResultsAll : [];
+
+            // 读取筛选条件（无则设默认）
+            const textEl = document.getElementById('recent-filter-text');
+            const statusEl = document.getElementById('recent-filter-status');
+            const typeEl = document.getElementById('recent-filter-type');
+            const q = (textEl && textEl.value || '').trim().toLowerCase();
+            const status = (statusEl && statusEl.value) || 'all';
+            const ctype = (typeEl && typeEl.value) || 'all';
+
+            let results = all.filter(r => {
+                const hitText = !q || (String(r.asset_name || '').toLowerCase().includes(q) || String(r.asset_url || '').toLowerCase().includes(q));
+                const hitStatus = (status === 'all') || (r.status === status);
+                const hitType = (ctype === 'all') || (r.check_type === ctype);
+                return hitText && hitStatus && hitType;
+            });
+
+            // 计算分页（每页100）
+            const pageSize = Number(window.__recentPageSize || 100);
+            let currentPage = Number(window.__recentPage || 1);
+            const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            window.__recentPage = currentPage;
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const paged = results.slice(start, end);
+
+            if (results.length === 0) {
+                container.innerHTML = `
+                    <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                        <input id="recent-filter-text" class="input" placeholder="按名称/URL筛选" style="flex:1;" oninput="recentFilterChanged()" />
+                        <select id="recent-filter-status" class="input" onchange="recentFilterChanged()">
+                            <option value="all">全部状态</option>
+                            <option value="success">正常</option>
+                            <option value="warning">警告</option>
+                            <option value="error">异常</option>
+                        </select>
+                        <select id="recent-filter-type" class="input" onchange="recentFilterChanged()">
+                            <option value="all">全部类型</option>
+                            <option value="connectivity">网页连通性</option>
+                            <option value="dns">DNS解析</option>
+                            <option value="tampering">页面篡改</option>
+                        </select>
+                    </div>
+                    <p>暂无监控结果</p>`;
+                return;
+            }
+
+            const html = `
+                <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                    <input id="recent-filter-text" class="input" placeholder="按名称/URL筛选" style="flex:1;" oninput="recentFilterChanged()" value="${q || ''}" />
+                    <select id="recent-filter-status" class="input" onchange="recentFilterChanged()">
+                        <option value="all" ${status==='all'?'selected':''}>全部状态</option>
+                        <option value="success" ${status==='success'?'selected':''}>正常</option>
+                        <option value="warning" ${status==='warning'?'selected':''}>警告</option>
+                        <option value="error" ${status==='error'?'selected':''}>异常</option>
+                    </select>
+                    <select id="recent-filter-type" class="input" onchange="recentFilterChanged()">
+                        <option value="all" ${ctype==='all'?'selected':''}>全部类型</option>
+                        <option value="connectivity" ${ctype==='connectivity'?'selected':''}>网页连通性</option>
+                        <option value="dns" ${ctype==='dns'?'selected':''}>DNS解析</option>
+                        <option value="tampering" ${ctype==='tampering'?'selected':''}>页面篡改</option>
+                    </select>
+                </div>
+                <div class="results-summary">
+                    <p>共 ${results.length} / ${all.length} 个资产，
+                    <span class="status-success">${results.filter(r => r.status === 'success').length} 正常</span>，
+                    <span class="status-error">${results.filter(r => r.status === 'error').length} 异常</span>，
+                    <span class="status-warning">${results.filter(r => r.status === 'warning').length} 警告</span>
+                    </p>
+                </div>
+                <div class="pagination" style="display:flex; align-items:center; gap:8px; margin:8px 0;">
+                    <button class="btn btn-secondary" onclick="changeRecentPage(${currentPage - 1})" ${currentPage<=1?'disabled':''}>上一页</button>
+                    <button class="btn btn-secondary" onclick="changeRecentPage(${currentPage + 1})" ${currentPage>=totalPages?'disabled':''}>下一页</button>
+                    <span style="color:#6b7280;">第 ${currentPage} / ${totalPages} 页（每页100条）</span>
+                </div>
+                <div class="table-container">
+                    <table class="table recent-results-table">
+                        <thead>
+                            <tr>
+                                <th>资产名称</th>
+                                <th>URL</th>
+                                <th>IP地址</th>
+                                <th>检查类型</th>
+                                <th>状态</th>
+                                <th>响应时间</th>
+                                <th class="info-cell">信息</th>
+                                <th class="last-check">最后检查</th>
+                                <th class="actions">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${paged.map(result => `
+                                <tr>
+                                    <td>${result.asset_name}</td>
+                                    <td><a href="${result.asset_url}" target="_blank" title="${result.asset_url}">${(result.asset_url||'').length > 30 ? result.asset_url.substring(0, 30) + '...' : (result.asset_url||'')}</a></td>
+                                    <td>${result.ip_address || '-'}</td>
+                                    <td>${result.check_type}</td>
+                                    <td class="status-${result.status}">${result.status}</td>
+                                    <td>${result.response_time ? result.response_time + 's' : '-'}</td>
+                                    <td class="info-cell">${formatResultInfo(result)}</td>
+                                    <td class="last-check">${result.last_check ? new Date(result.last_check).toLocaleString() : '从未检查'}</td>
+                                    <td class="actions">
+                                        <div class="actions-wrap">
+                                            <button class="btn btn-secondary" onclick="toggleRecentPreview(${result.asset_id}, '${(result.asset_url || '').replace(/'/g, "\\'")}')">预览</button>
+                                            <button class="btn" onclick="openAssetDetailsModal(${result.asset_id})">详情</button>
+                                            <button class="btn btn-secondary" onclick="openAssetProfileModal(${result.asset_id})">画像</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr id="recent-preview-row-${result.asset_id}" class="recent-preview-row" style="display:none;">
+                                    <td colspan="9">
+                                        <div class="card" style="padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fafafa;">
+                                            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                <span style="font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70%;" title="${result.asset_url}">预览：${result.asset_url || '-'}</span>
+                                                <a href="${result.asset_url || '#'}" target="_blank" class="btn btn-secondary" style="padding: 4px 8px;">新窗口打开</a>
+                                            </div>
+                                            <iframe id="recent-preview-${result.asset_id}" src="" style="width: 100%; height: 240px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff;" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+                                            <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">部分站点禁止嵌入（X-Frame-Options），预览可能不可用</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination" style="display:flex; align-items:center; gap:8px; margin:8px 0;">
+                    <button class="btn btn-secondary" onclick="changeRecentPage(${currentPage - 1})" ${currentPage<=1?'disabled':''}>上一页</button>
+                    <button class="btn btn-secondary" onclick="changeRecentPage(${currentPage + 1})" ${currentPage>=totalPages?'disabled':''}>下一页</button>
+                    <span style="color:#6b7280;">第 ${currentPage} / ${totalPages} 页（每页100条）</span>
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            // 已展开的预览维持刷新（仅当前页）
+            paged.forEach(r => {
+                const row = document.getElementById(`recent-preview-row-${r.asset_id}`);
+                const iframe = document.getElementById(`recent-preview-${r.asset_id}`);
+                if (row && iframe && row.style.display !== 'none') {
+                    iframe.src = (r.asset_url || '');
+                }
+            });
+        }
+
+        function changeRecentPage(page) {
+            try {
+                const all = Array.isArray(window.__recentResultsAll) ? window.__recentResultsAll : [];
+                const pageSize = Number(window.__recentPageSize || 100);
+                const totalPages = Math.max(1, Math.ceil(all.length / pageSize));
+                let p = Number(page);
+                if (isNaN(p)) p = 1;
+                if (p < 1) p = 1;
+                if (p > totalPages) p = totalPages;
+                window.__recentPage = p;
+                renderRecentResults();
+            } catch (e) {
+                console.warn('分页切换失败', e);
+            }
+        }
+
+        function recentFilterChanged() {
+            // 筛选条件变化时重置到第1页
+            window.__recentPage = 1;
+            renderRecentResults();
+        }
+
+        // 切换“最近监控结果”的预览折叠
+        function toggleRecentPreview(assetId, url) {
+            try {
+                const row = document.getElementById(`recent-preview-row-${assetId}`);
+                const iframe = document.getElementById(`recent-preview-${assetId}`);
+                if (!row || !iframe) return;
+                const willShow = (row.style.display === 'none' || row.style.display === '');
+                row.style.display = willShow ? '' : 'none';
+                if (willShow) {
+                    iframe.src = url;
+                } else {
+                    iframe.src = '';
+                }
+            } catch (e) {
+                console.warn('切换最近预览失败', e);
+            }
+        }
+
+        function formatResultInfo(result) {
+            const typeMap = { connectivity: '网页连通性', dns: 'DNS解析', tampering: '页面篡改' };
+            const typeText = typeMap[result.check_type] || result.check_type || '检查';
+            const parts = [];
+            parts.push(`类型：${typeText}`);
+            if (result.message) {
+                let msg = result.message;
+                if (result.check_type === 'dns') {
+                    if (msg.includes('IP变化')) {
+                        msg = 'IP变化（常见于CDN），建议人工核验';
+                    } else if (msg.includes('DNS解析异常')) {
+                        msg = 'DNS解析异常（通常为短期波动或上游问题）';
+                    }
+                }
+                parts.push(`说明：${msg}`);
+            }
+            if (result.response_time) {
+                const ms = Math.round(Number(result.response_time) * 1000);
+                parts.push(`耗时：${ms}ms`);
+            }
+            return parts.join(' | ');
+        }
+
+        async function openAssetDetailsModal(assetId) {
+            const overlay = document.getElementById('asset-details-overlay');
+            const body = document.getElementById('asset-details-body');
+            const titleEl = document.getElementById('asset-details-title');
+            overlay.style.display = 'flex';
+            body.innerHTML = '<div class="loading"><div class="spinner"></div><div>加载中...</div></div>';
+            try {
+                const res = await apiCall(`/assets/${assetId}`);
+                const a = res.data;
+                titleEl.textContent = `资产画像：${a.name}`;
+                // 汇总当前资产画像（取每种检查类型的最新记录）
+                const resultsArr = Array.isArray(a.monitoring_results) ? a.monitoring_results : [];
+                const latestByType = { connectivity: null, dns: null, tampering: null };
+                resultsArr.forEach(r => {
+                    if (!latestByType[r.check_type] || new Date(r.created_at) > new Date(latestByType[r.check_type].created_at)) {
+                        latestByType[r.check_type] = r;
+                    }
+                });
+                const statusText = (r) => {
+                    if (!r) return '-';
+                    return r.status === 'success' ? '正常' : '告警';
+                };
+                const statusClass = (r) => {
+                    if (!r) return '';
+                    return `status-${r.status}`;
+                };
+                const lastCheck = (() => {
+                    const latest = resultsArr.slice().sort((a,b) => new Date(b.created_at) - new Date(a.created_at))[0];
+                    return latest ? new Date(latest.created_at).toLocaleString() : '-';
+                })();
+                const basicHtml = `
+                    <div class="card" style="padding:12px; border:1px solid #eee; border-radius:8px; margin-bottom:12px;">
+                        <div class="kv-row"><div class="kv-key">名称</div><div class="kv-val">${a.name}</div></div>
+                        <div class="kv-row"><div class="kv-key">URL</div><div class="kv-val"><a href="${a.url}" target="_blank">${a.url}</a></div></div>
+                        <div class="kv-row"><div class="kv-key">IP地址</div><div class="kv-val">${a.ip_address || '-'}</div></div>
+                        <div class="kv-row"><div class="kv-key">系统类型</div><div class="kv-val">${a.system_type || '-'}</div></div>
+                        <div class="kv-row"><div class="kv-key">创建时间</div><div class="kv-val">${a.created_at ? new Date(a.created_at).toLocaleString() : '-'}</div></div>
+                        <div class="kv-row"><div class="kv-key">更新时间</div><div class="kv-val">${a.updated_at ? new Date(a.updated_at).toLocaleString() : '-'}</div></div>
+                    </div>
+                `;
+                const profileHtml = `
+                    <div class="card" style="padding:12px; border:1px solid #eee; border-radius:8px; margin-bottom:12px;">
+                        <div style="font-weight:bold; margin-bottom:8px;">当前资产画像</div>
+                        <div class="kv-row"><div class="kv-key">最近检查</div><div class="kv-val">${lastCheck}</div></div>
+                        <div class="kv-row"><div class="kv-key">网页连通性</div><div class="kv-val"><span class="${statusClass(latestByType.connectivity)}">${statusText(latestByType.connectivity)}</span></div></div>
+                        <div class="kv-row"><div class="kv-key">DNS解析</div><div class="kv-val"><span class="${statusClass(latestByType.dns)}">${statusText(latestByType.dns)}</span></div></div>
+                        <div class="kv-row"><div class="kv-key">页面篡改</div><div class="kv-val"><span class="${statusClass(latestByType.tampering)}">${statusText(latestByType.tampering)}</span></div></div>
+                    </div>
+                `;
+                let dnsHtml = '';
+                if (a.dns_record) {
+                    const d = a.dns_record;
+                    dnsHtml = `
+                        <div class="card" style="padding:12px; border:1px solid #eee; border-radius:8px; margin-bottom:12px;">
+                            <div style="font-weight:bold; margin-bottom:8px;">DNS记录</div>
+                            <div class="kv-row"><div class="kv-key">域名</div><div class="kv-val">${d.domain}</div></div>
+                            <div class="kv-row"><div class="kv-key">初始IP</div><div class="kv-val">${d.initial_ip || '-'}</div></div>
+                            <div class="kv-row"><div class="kv-key">当前IP</div><div class="kv-val">${d.current_ip || '-'}</div></div>
+                            <div class="kv-row"><div class="kv-key">DNS服务器</div><div class="kv-val">${d.dns_server || '-'}</div></div>
+                            <div class="kv-row"><div class="kv-key">是否劫持</div><div class="kv-val">${d.is_hijacked ? '是' : '否'}</div></div>
+                        </div>
+                    `;
+                }
+                const hist = Array.isArray(a.monitoring_results) ? a.monitoring_results : [];
+                const rows = hist.map(r => `
+                    <tr>
+                        <td>${new Date(r.created_at).toLocaleString()}</td>
+                        <td>${r.check_type}</td>
+                        <td class="status-${r.status}">${r.status}</td>
+                        <td>${r.response_time ? (r.response_time + 's') : '-'}</td>
+                        <td>${r.status_code || '-'}</td>
+                        <td class="info-cell" title="${r.message || ''}">${(r.message || '-')}</td>
+                    </tr>
+                `).join('');
+                const histHtml = `
+                    <div class="card" style="padding:12px; border:1px solid #eee; border-radius:8px;">
+                        <div style="font-weight:bold; margin-bottom:8px;">最近监控记录</div>
+                        <div class="table-container" style="max-height: 320px; overflow-y: auto;">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>时间</th>
+                                        <th>类型</th>
+                                        <th>状态</th>
+                                        <th>响应时间</th>
+                                        <th>状态码</th>
+                                        <th class="info-cell">信息</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows || ''}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+                body.innerHTML = basicHtml + profileHtml + dnsHtml + histHtml;
+            } catch (error) {
+                body.innerHTML = `<div class="alert alert-error">加载失败：${error.message}</div>`;
+            }
+        }
+
+        function closeAssetDetailsModal() {
+            const overlay = document.getElementById('asset-details-overlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+
+        // 仅显示“资产画像”的轻量弹窗（仪表盘快捷入口）
+        async function openAssetProfileModal(assetId) {
+            const overlay = document.getElementById('asset-details-overlay');
+            const body = document.getElementById('asset-details-body');
+            const titleEl = document.getElementById('asset-details-title');
+            overlay.style.display = 'flex';
+            body.innerHTML = `
+                <div style="display:flex; flex-direction:column; gap:12px; width:100%">
+                    <div style="height:20px; background:#eee; border-radius:4px"></div>
+                    <div style="height:16px; width:60%; background:#f0f0f0; border-radius:4px"></div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div style="height:80px; background:#f5f5f5; border-radius:6px"></div>
+                        <div style="height:80px; background:#f5f5f5; border-radius:6px"></div>
+                    </div>
+                </div>
+            `;
+            try {
+                const res = await apiCall(`/assets/${assetId}`);
+                const a = res.data;
+                titleEl.textContent = `资产画像：${a.name}`;
+                const resultsArr = Array.isArray(a.monitoring_results) ? a.monitoring_results : [];
+                const latestByType = { connectivity: null, dns: null, tampering: null };
+                resultsArr.forEach(r => {
+                    if (!latestByType[r.check_type] || new Date(r.created_at) > new Date(latestByType[r.check_type].created_at)) {
+                        latestByType[r.check_type] = r;
+                    }
+                });
+                const statusText = (r) => {
+                    if (!r) return '-';
+                    return r.status === 'success' ? '正常' : '告警';
+                };
+                const statusClass = (r) => {
+                    if (!r) return '';
+                    return `status-${r.status}`;
+                };
+                const lastCheck = (() => {
+                    const latest = resultsArr.slice().sort((a,b) => new Date(b.created_at) - new Date(a.created_at))[0];
+                    return latest ? new Date(latest.created_at).toLocaleString() : '-';
+                })();
+
+                // 计算近7天趋势（按日期聚合）
+                const days = Array.from({length: 7}, (_, i) => {
+                    const d = new Date();
+                    d.setDate(d.getDate() - (6 - i));
+                    d.setHours(0,0,0,0);
+                    return d;
+                });
+                const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+                const connectivitySeries = days.map(d => {
+                    const next = new Date(d); next.setDate(next.getDate()+1);
+                    const slice = resultsArr.filter(r => r.check_type === 'connectivity' && new Date(r.created_at) >= d && new Date(r.created_at) < next);
+                    if (slice.length === 0) return null;
+                    const successCount = slice.filter(r => r.status === 'success').length;
+                    return Math.round((successCount / slice.length) * 100);
+                });
+                const responseSeries = days.map(d => {
+                    const next = new Date(d); next.setDate(next.getDate()+1);
+                    const slice = resultsArr.filter(r => r.check_type === 'connectivity' && new Date(r.created_at) >= d && new Date(r.created_at) < next);
+                    if (slice.length === 0) return null;
+                    const vals = slice.map(r => (r.avg_response_time ?? r.response_time ?? null)).filter(v => typeof v === 'number');
+                    if (vals.length === 0) return null;
+                    const avg = vals.reduce((s,v)=>s+v,0) / vals.length;
+                    return Math.round(avg);
+                });
+
+                function generateSparklineSVG(series, opts={}) {
+                    const width = opts.width ?? 160; const height = opts.height ?? 40; const pad = 4;
+                    const color = opts.color ?? '#3b82f6';
+                    const filtered = series.filter(v => typeof v === 'number');
+                    const min = (opts.min ?? (filtered.length ? Math.min(...filtered) : 0));
+                    const max = (opts.max ?? (filtered.length ? Math.max(...filtered) : 100));
+                    const scaleX = (i) => pad + i * ((width - 2*pad) / (series.length - 1 || 1));
+                    const scaleY = (v) => {
+                        const t = (v - min) / (max - min || 1);
+                        return pad + (1 - t) * (height - 2*pad);
+                    };
+                    const points = series.map((v,i) => {
+                        const x = scaleX(i);
+                        const y = typeof v === 'number' ? scaleY(v) : null;
+                        return y === null ? null : `${x},${y}`;
+                    }).filter(Boolean).join(' ');
+                    const circles = series.map((v,i) => {
+                        if (typeof v !== 'number') return '';
+                        const x = scaleX(i); const y = scaleY(v);
+                        return `<circle cx="${x}" cy="${y}" r="1.8" fill="${color}"/>`;
+                    }).join('');
+                    return `
+                        <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="0" y="0" width="${width}" height="${height}" fill="#fafafa" rx="6"/>
+                            ${points ? `<polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5"/>` : ''}
+                            ${circles}
+                        </svg>
+                    `;
+                }
+
+                const connectivitySVG = generateSparklineSVG(connectivitySeries, {min:0, max:100, color:'#10b981'});
+                const responseSVG = generateSparklineSVG(responseSeries, {color:'#f59e0b'});
+
+                const profileHtml = `
+                    <div class="card" style="padding:12px; border:1px solid #eee; border-radius:8px; margin-bottom:12px;">
+                        <div class="kv-row"><div class="kv-key">名称</div><div class="kv-val">${a.name}</div></div>
+                        <div class="kv-row"><div class="kv-key">URL</div><div class="kv-val"><a href="${a.url}" target="_blank">${a.url}</a></div></div>
+                        <div class="kv-row"><div class="kv-key">最近检查</div><div class="kv-val">${lastCheck}</div></div>
+                        <div class="kv-row"><div class="kv-key">网页连通性</div><div class="kv-val"><span class="${statusClass(latestByType.connectivity)}">${statusText(latestByType.connectivity)}</span></div></div>
+                        <div class="kv-row"><div class="kv-key">DNS解析</div><div class="kv-val"><span class="${statusClass(latestByType.dns)}">${statusText(latestByType.dns)}</span></div></div>
+                        <div class="kv-row"><div class="kv-key">页面篡改</div><div class="kv-val"><span class="${statusClass(latestByType.tampering)}">${statusText(latestByType.tampering)}</span></div></div>
+                        <div class="kv-row"><div class="kv-key">业务线</div><div class="kv-val">${a.business_line ?? '-'}</div></div>
+                        <div class="kv-row"><div class="kv-key">优先级</div><div class="kv-val">${a.priority ?? '-'}</div></div>
+                        <div class="kv-row"><div class="kv-key">负责人</div><div class="kv-val">${a.owner ?? a.responsible ?? '-'}</div></div>
+                        <div class="kv-row"><div class="kv-key">标签</div><div class="kv-val">${Array.isArray(a.tags) ? a.tags.join(', ') : (a.tags || '-')}</div></div>
+                    </div>
+                    <div class="card" style="padding:12px; border:1px solid #eee; border-radius:8px; margin-bottom:12px;">
+                        <div style="font-weight:600; margin-bottom:8px;">近7天趋势</div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:center;">
+                            <div>
+                                <div style="font-size:12px; color:#666; margin-bottom:4px;">连通性成功率(%)</div>
+                                ${connectivitySVG}
+                            </div>
+                            <div>
+                                <div style="font-size:12px; color:#666; margin-bottom:4px;">平均响应时间(ms)</div>
+                                ${responseSVG}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn" onclick="openAssetDetailsModal(${assetId})">查看详情</button>
+                        <button class="btn btn-secondary" onclick="closeAssetDetailsModal()">关闭</button>
+                    </div>
+                `;
+                body.innerHTML = profileHtml;
+            } catch (error) {
+                body.innerHTML = `
+                    <div class="alert alert-error" style="margin-bottom:8px;">加载失败：${error.message}</div>
+                    <button class="btn" onclick="openAssetProfileModal(${assetId})">重试</button>
+                `;
+            }
+        }
+        
+        // 加载资产列表
+        async function loadAssets() {
+            try {
+                showLoading();
+                const data = await apiCall('/assets');
+                displayAssets(data.data);
+            } catch (error) {
+                showError('加载资产列表失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        const selectedAssetIds = new Set();
+
+        function updateBatchDeleteButtonState() {
+            const btn = document.getElementById('batch-delete-btn');
+            if (!btn) return;
+            btn.disabled = selectedAssetIds.size === 0;
+        }
+
+        // 显示资产列表
+        function displayAssets(assets) {
+            const container = document.getElementById('assets-list');
+            
+            if (assets.length === 0) {
+                container.innerHTML = '<p>暂无资产</p>';
+                return;
+            }
+            
+            const html = `
+                <div class="table-container" style="overflow-x:auto;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="select-all-assets" /></th>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>URL</th>
+                            <th>IP地址</th>
+                            <th>系统类型</th>
+                            <th>创建时间</th>
+                            <th class="actions">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${assets.map(asset => `
+                            <tr>
+                                <td><input type="checkbox" class="asset-select" data-id="${asset.id}" /></td>
+                                <td>${asset.id}</td>
+                                <td>${asset.name}</td>
+                                <td><a href="${asset.url}" target="_blank" title="${asset.url}">${asset.url}</a></td>
+                                <td>${asset.ip_address || '-'}</td>
+                                <td>${asset.system_type || '-'}</td>
+                                <td>${new Date(asset.created_at).toLocaleString()}</td>
+                                <td class="actions">
+                                    <button class="btn btn-primary" onclick="startMonitoring(${asset.id})">开始监控</button>
+                                    <button class="btn btn-secondary" onclick="toggleAssetPreview(${asset.id}, '${asset.url.replace(/'/g, "\\'")}')">预览</button>
+                                    <button class="btn btn-danger" onclick="deleteAsset(${asset.id})">删除</button>
+                                </td>
+                            </tr>
+                            <tr id="asset-preview-row-${asset.id}" class="asset-preview-row" style="display:none;">
+                                <td colspan="8">
+                                    <div class="card" style="padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fafafa;">
+                                        <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                            <span style="font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70%;" title="${asset.url}">预览：${asset.url}</span>
+                                            <a href="${asset.url}" target="_blank" class="btn btn-secondary" style="padding: 4px 8px;">新窗口打开</a>
+                                        </div>
+                                        <iframe id="asset-preview-${asset.id}" src="" style="width: 100%; height: 240px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff;" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+                                        <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">部分站点禁止嵌入（X-Frame-Options），预览可能不可用</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+
+            // 绑定选择事件
+            const selectAll = document.getElementById('select-all-assets');
+            if (selectAll) {
+                selectAll.addEventListener('change', (e) => {
+                    const checked = e.target.checked;
+                    document.querySelectorAll('.asset-select').forEach(cb => {
+                        cb.checked = checked;
+                        const id = Number(cb.getAttribute('data-id'));
+                        if (checked) {
+                            selectedAssetIds.add(id);
+                        } else {
+                            selectedAssetIds.delete(id);
+                        }
+                    });
+                    updateBatchDeleteButtonState();
+                });
+            }
+            document.querySelectorAll('.asset-select').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const id = Number(e.target.getAttribute('data-id'));
+                    if (e.target.checked) {
+                        selectedAssetIds.add(id);
+                    } else {
+                        selectedAssetIds.delete(id);
+                    }
+                    updateBatchDeleteButtonState();
+                });
+            });
+            updateBatchDeleteButtonState();
+        }
+
+        async function batchDeleteAssets() {
+            if (selectedAssetIds.size === 0) return;
+            if (!confirm(`确定要删除选中的 ${selectedAssetIds.size} 个资产吗？`)) {
+                return;
+            }
+            try {
+                showLoading();
+                const ids = Array.from(selectedAssetIds);
+                const res = await apiCall('/assets/batch-delete', {
+                    method: 'POST',
+                    body: JSON.stringify({ ids })
+                });
+                showSuccess(`批量删除完成，成功 ${res.data.deleted_count} 个`);
+                selectedAssetIds.clear();
+                updateBatchDeleteButtonState();
+                loadAssets();
+            } catch (error) {
+                showError('批量删除失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // 显示添加资产表单
+        function showAddAssetForm() {
+            document.getElementById('asset-form').style.display = 'block';
+        }
+        
+        // 隐藏添加资产表单
+        function hideAddAssetForm() {
+            document.getElementById('asset-form').style.display = 'none';
+            document.getElementById('asset-form-element').reset();
+        }
+        
+        // 处理资产表单提交
+        document.getElementById('asset-form-element').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('asset-name').value,
+                url: document.getElementById('asset-url').value,
+                ip_address: document.getElementById('asset-ip').value,
+                system_type: document.getElementById('asset-type').value
+            };
+            
+            try {
+                showLoading();
+                await apiCall('/assets', {
+                    method: 'POST',
+                    body: JSON.stringify(formData)
+                });
+                
+                showSuccess('资产添加成功');
+                hideAddAssetForm();
+                loadAssets();
+                
+            } catch (error) {
+                showError('添加资产失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        });
+        
+        // 删除资产
+        async function deleteAsset(assetId) {
+            if (!confirm('确定要删除这个资产吗？')) {
+                return;
+            }
+            
+            try {
+                showLoading();
+                await apiCall(`/assets/${assetId}`, {
+                    method: 'DELETE'
+                });
+                
+                showSuccess('资产删除成功');
+                loadAssets();
+                
+            } catch (error) {
+                showError('删除资产失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // 切换资产预览折叠
+        function toggleAssetPreview(assetId, url) {
+            try {
+                const row = document.getElementById(`asset-preview-row-${assetId}`);
+                const iframe = document.getElementById(`asset-preview-${assetId}`);
+                if (!row || !iframe) return;
+                const willShow = (row.style.display === 'none' || row.style.display === '');
+                row.style.display = willShow ? '' : 'none';
+                if (willShow) {
+                    iframe.src = url;
+                } else {
+                    iframe.src = '';
+                }
+            } catch (e) {
+                console.warn('切换预览失败', e);
+            }
+        }
+        
+        // 应用监控设置
+        function applyMonitoringSettings() {
+            const timeout = document.getElementById('monitor-timeout').value;
+            const interval = document.getElementById('monitor-interval').value;
+            
+            if (timeout < 5 || timeout > 60) {
+                showError('超时时间必须在5-60秒之间');
+                return;
+            }
+            
+            if (interval < 30 || interval > 3600) {
+                showError('监测频率必须在30-3600秒之间');
+                return;
+            }
+            
+            // 保存设置到本地存储
+            localStorage.setItem('monitoring_timeout', timeout);
+            localStorage.setItem('monitoring_interval', interval);
+            
+            showSuccess('监控设置已应用');
+        }
+        
+        // 重置监控设置
+        function resetMonitoringSettings() {
+            document.getElementById('monitor-timeout').value = 10;
+            document.getElementById('monitor-interval').value = 60;
+            localStorage.removeItem('monitoring_timeout');
+            localStorage.removeItem('monitoring_interval');
+            showSuccess('监控设置已重置为默认值');
+        }
+        
+        // 获取监控设置
+        function getMonitoringSettings() {
+            const savedTimeout = localStorage.getItem('monitoring_timeout');
+            const savedInterval = localStorage.getItem('monitoring_interval');
+            
+            return {
+                timeout: savedTimeout ? parseInt(savedTimeout) : 10,
+                interval: savedInterval ? parseInt(savedInterval) : 60
+            };
+        }
+        
+        // 开始监控
+        async function startMonitoring(assetId) {
+            try {
+                showLoading();
+                const settings = getMonitoringSettings();
+                
+                await apiCall(`/monitor/start/${assetId}`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        interval: settings.interval,  // 使用自定义频率
+                        timeout: settings.timeout     // 使用自定义超时时间
+                    })
+                });
+                
+                showSuccess('监控启动成功');
+                loadAssetsForMonitoring();
+                
+            } catch (error) {
+                showError('启动监控失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // 加载监控资产列表
+        async function loadAssetsForMonitoring() {
+            try {
+                showLoading();
+                const data = await apiCall('/assets');
+                displayMonitoringAssets(data.data);
+            } catch (error) {
+                showError('加载资产列表失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // 显示监控资产列表
+        function displayMonitoringAssets(assets) {
+            const container = document.getElementById('monitoring-assets-list');
+            
+            if (assets.length === 0) {
+                container.innerHTML = '<p>暂无资产</p>';
+                return;
+            }
+            
+            const html = `
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>URL</th>
+                            <th>监控状态</th>
+                            <th class="actions">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${assets.map(asset => `
+                            <tr>
+                                <td>${asset.id}</td>
+                                <td>${asset.name}</td>
+                                <td><a href="${asset.url}" target="_blank">${asset.url}</a></td>
+                                <td id="monitor-status-${asset.id}">未监控</td>
+                                <td class="actions">
+                                    <button class="btn btn-primary" onclick="startMonitoring(${asset.id})">开始</button>
+                                    <button class="btn btn-danger" onclick="stopMonitoring(${asset.id})">停止</button>
+                                    <button class="btn btn-success" onclick="manualCheck(${asset.id})">手动检查</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = html;
+            
+            // 更新监控状态
+            assets.forEach(asset => {
+                updateMonitoringStatus(asset.id);
+            });
+        }
+        
+        // 更新监控状态
+        async function updateMonitoringStatus(assetId) {
+            try {
+                const status = await apiCall(`/monitor/status/${assetId}`);
+                const statusElement = document.getElementById(`monitor-status-${assetId}`);
+                if (statusElement) {
+                    statusElement.textContent = status.data.is_monitoring ? '监控中' : '未监控';
+                    statusElement.className = status.data.is_monitoring ? 'status-success' : 'status-warning';
+                }
+            } catch (error) {
+                console.error('更新监控状态失败:', error);
+            }
+        }
+        
+        // 停止监控
+        async function stopMonitoring(assetId) {
+            try {
+                showLoading();
+                await apiCall(`/monitor/stop/${assetId}`, {
+                    method: 'POST'
+                });
+                
+                showSuccess('监控停止成功');
+                updateMonitoringStatus(assetId);
+                
+            } catch (error) {
+                showError('停止监控失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // 手动检查
+        async function manualCheck(assetId) {
+            try {
+                showLoading();
+                const result = await apiCall(`/monitor/manual/${assetId}`, {
+                    method: 'POST'
+                });
+                
+                showSuccess('手动检查完成');
+                console.log('检查结果:', result.data);
+                
+            } catch (error) {
+                showError('手动检查失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // 批量导入功能
+        function setupBatchImport() {
+            const dropZone = document.getElementById('drop-zone');
+            const fileInput = document.getElementById('file-input');
+            
+            // 拖拽事件
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+            
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('dragover');
+            });
+            
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+            
+            // 文件选择
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFile(e.target.files[0]);
+                }
+            });
+        }
+        
+        // 处理文件
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('batch-data').value = e.target.result;
+            };
+            reader.readAsText(file);
+        }
+        
+        // 导入批量数据
+        async function importBatchData() {
+            const raw = document.getElementById('batch-data').value.trim();
+            if (!raw) {
+                showError('请输入要导入的数据');
+                return;
+            }
+
+            // 支持分号（; 或 ；）分隔的“名称 URL”对，也支持按行拆分
+            const entries = (/[;；]/.test(raw) ? raw.split(/[;；]/) : raw.split('\n'))
+                .map(s => s.trim())
+                .filter(s => s);
+
+            const assets = entries.map(entry => {
+                const parts = entry.split(/\s+/).filter(Boolean);
+                let name = '';
+                let url = '';
+                if (parts.length >= 2) {
+                    name = parts[0];
+                    url = parts[1];
+                } else {
+                    url = parts[0];
+                    name = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+                }
+                if (!/^https?:\/\//i.test(url)) {
+                    url = `https://${url}`;
+                }
+                return { name, url };
+            });
+
+            try {
+                showLoading();
+                const result = await apiCall('/assets/batch', {
+                    method: 'POST',
+                    body: JSON.stringify({ assets })
+                });
+
+                const importResults = document.getElementById('import-results');
+                importResults.innerHTML = `
+                    <div class="alert alert-success">
+                        <h4>导入结果</h4>
+                        <p>成功: ${result.data.success_count} 个</p>
+                        <p>失败: ${result.data.error_count} 个</p>
+                        ${result.data.errors && result.data.errors.length ? `<details style="margin-top:8px;"><summary>查看错误详情</summary><ul>${result.data.errors.map(e => `<li>${e}</li>`).join('')}</ul></details>` : ''}
+                    </div>
+                `;
+
+                showSuccess('批量导入完成');
+
+            } catch (error) {
+                showError('批量导入失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // 导出功能（使用fetch+blob避免页面跳转）
+        async function downloadFile(url, fallbackName) {
+            try {
+                showLoading();
+                const token = localStorage.getItem('auth_token');
+                const headers = {};
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                const res = await fetch(url, { headers });
+                if (!res.ok) {
+                    // 尝试解析错误信息
+                    let txt = '';
+                    try { txt = await res.text(); } catch(e) { txt = ''; }
+                    // 处理鉴权相关错误
+                    if (res.status === 401) {
+                        // 未登录或令牌失效
+                        localStorage.removeItem('auth_token');
+                        const loginCt = document.getElementById('login-container');
+                        const appCt = document.getElementById('app-container');
+                        if (loginCt) loginCt.style.display = 'flex';
+                        if (appCt) appCt.style.display = 'none';
+                        const bar = document.getElementById('user-bar');
+                        if (bar) bar.style.display = 'none';
+                        throw new Error('未授权访问，请先登录');
+                    }
+                    if (res.status === 403) {
+                        // 需修改密码或禁止访问
+                        try {
+                            const data = JSON.parse(txt);
+                            const msg = (data && (data.error || data.message)) || '';
+                            if (msg.includes('必须修改密码')) {
+                                if (!__changePwdShowing) openChangePwdModal(msg);
+                                throw new Error(msg || '需修改密码');
+                            }
+                            throw new Error(msg || '禁止访问');
+                        } catch(_) {
+                            throw new Error('禁止访问');
+                        }
+                    }
+                    throw new Error(txt || '下载失败');
+                }
+                const blob = await res.blob();
+                let filename = fallbackName;
+                const cd = res.headers.get('Content-Disposition');
+                if (cd) {
+                    const match = cd.match(/filename=([^;]+)/i);
+                    if (match && match[1]) {
+                        filename = decodeURIComponent(match[1].replace(/\"/g, '').trim());
+                    }
+                }
+                const objectUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = objectUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(objectUrl);
+            } catch (err) {
+                showError('导出失败: ' + err.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function exportAssets() {
+            const format = document.getElementById('export-format').value;
+            if (format === 'word' || format === 'pdf') {
+                showError('该导出格式当前仅在“综合报告”中支持');
+                return;
+            }
+            await downloadFile(`${API_BASE}/export/assets?format=${format}`, `assets.${format === 'excel' ? 'xls' : format}`);
+        }
+        
+        async function exportMonitoringResults() {
+            const format = document.getElementById('export-format').value;
+            if (format === 'word' || format === 'pdf') {
+                showError('该导出格式当前仅在“综合报告”中支持');
+                return;
+            }
+            await downloadFile(`${API_BASE}/export/monitoring-results?format=${format}`, `monitoring_results.${format === 'excel' ? 'xls' : format}`);
+        }
+        
+        async function exportComprehensiveReport() {
+            const format = document.getElementById('export-format').value;
+            await downloadFile(`${API_BASE}/export/report?format=${format}`, `comprehensive_report.${format === 'excel' ? 'xls' : (format === 'word' ? 'doc' : (format || 'json'))}`);
+        }
+        
+        // 启动全部监控
+        async function startAllMonitoring() {
+            console.log("startAllMonitoring function called");
+            try {
+                showLoading();
+                const settings = getMonitoringSettings();
+                
+                console.log("Calling apiCall for /monitor/start-all with settings:", settings);
+                await apiCall('/monitor/start-all', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        interval: settings.interval,
+                        timeout: settings.timeout
+                    })
+                });
+                console.log("apiCall for /monitor/start-all finished successfully");
+                showSuccess('已发送启动全部监控的请求');
+                loadAssetsForMonitoring(); // 重新加载资产列表以更新状态
+            } catch (error) {
+                console.error("Error in startAllMonitoring:", error);
+                showError('启动全部监控失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // 停止全部监控
+        async function stopAllMonitoring() {
+            try {
+                showLoading();
+                await apiCall('/monitor/stop-all', {
+                    method: 'POST'
+                });
+                showSuccess('已发送停止全部监控的请求');
+                loadAssetsForMonitoring(); // 重新加载资产列表以更新状态
+            } catch (error) {
+                showError('停止全部监控失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            setupBatchImport();
+            setupChangePasswordHandlers();
+            initApp();
+            
+            // 加载保存的监控设置
+            loadMonitoringSettings();
+            
+            // 定期刷新仪表盘 - 每1分钟刷新一次（更贴近实时）
+            setInterval(() => {
+                const appVisible = document.getElementById('app-container') && document.getElementById('app-container').style.display !== 'none';
+                if (appVisible && document.getElementById('dashboard').classList.contains('active')) {
+                    loadDashboard();
+                }
+            }, 60000); // 1分钟 = 60000毫秒
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', async () => {
+                    try { await apiCall('/auth/logout', { method: 'POST' }); } catch(e) {}
+                    localStorage.removeItem('auth_token');
+                    localStorage.removeItem('auth_user');
+                    localStorage.removeItem('auth_role');
+                    const loginCt = document.getElementById('login-container');
+                    const appCt = document.getElementById('app-container');
+                    if (loginCt) loginCt.style.display = 'flex';
+                    if (appCt) appCt.style.display = 'none';
+                    const bar = document.getElementById('user-bar');
+                    if (bar) bar.style.display = 'none';
+                });
+            }
+            const changePwdBtn = document.getElementById('change-password-btn');
+            if (changePwdBtn) {
+                changePwdBtn.addEventListener('click', () => {
+                    openChangePwdModal('修改密码');
+                });
+            }
+        });
+        
+        // 加载监控设置
+        function loadMonitoringSettings() {
+            const savedTimeout = localStorage.getItem('monitoring_timeout');
+            const savedInterval = localStorage.getItem('monitoring_interval');
+            
+            if (savedTimeout) {
+                document.getElementById('monitor-timeout').value = savedTimeout;
+            }
+            if (savedInterval) {
+                document.getElementById('monitor-interval').value = savedInterval;
+            }
+        }
+    </script>
+</body>
+</html>

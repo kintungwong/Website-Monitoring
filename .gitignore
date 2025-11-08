@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+env/
+venv/
+*.log
+
+# IDE / Editor
+.idea/
+.vscode/
+
+# Databases & runtime data
+*.db
+backend/data/
+backend/instance/
+dist/data/
+
+# Build & distribution artifacts
+build/
+dist/
+*.exe
+*.zip
+
+# Documents (binary)
+*.docx
+
+# Credentials / sensitive local files
+账号*.txt
+*密码*.txt
+
+# OS
+Thumbs.db
+Desktop.ini
