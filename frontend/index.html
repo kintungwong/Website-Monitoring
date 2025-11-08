@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>网站监测系统</title>
     <style>
+        :root {
+            --bg: #F3F4F6;
+            --card: #FFFFFF;
+            --text: #111827;
+            --muted: #6B7280;
+            --primary: #6366F1; /* indigo */
+            --primary-600: #4F46E5;
+            --accent: #10B981; /* emerald */
+            --warning: #F59E0B; /* amber */
+            --danger: #EF4444; /* red */
+            --border: #E5E7EB;
+            --shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
         * {
             margin: 0;
             padding: 0;
@@ -13,8 +26,8 @@
         
         body {
             font-family: 'Microsoft YaHei', Arial, sans-serif;
-            background-color: #f5f5f5;
-            color: #333;
+            background-color: var(--bg);
+            color: var(--text);
         }
         
         .container {
@@ -23,64 +36,60 @@
             padding: 20px;
         }
         
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 30px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            text-align: center;
-        }
-        
-        .header h1 {
-            font-size: 2.5em;
-            margin-bottom: 10px;
-        }
-        
-        .header p {
-            font-size: 1.1em;
-            opacity: 0.9;
-        }
-        
-        .tabs {
-            display: flex;
-            background: white;
-            border-radius: 10px;
+        /* 顶部栏（Figma风格） */
+        .topbar {
+            height: 64px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-600) 100%);
+            color: #fff;
+            border-radius: 12px;
+            padding: 0 20px;
             margin-bottom: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 6px 16px rgba(79,70,229,0.25);
+        }
+        .brand {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 20px; font-weight: 700; letter-spacing: .2px;
+        }
+        .brand-badge {
+            width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,.2);
+            display: inline-flex; align-items: center; justify-content: center; font-weight: 700;
         }
         
+        /* 应用壳：侧边栏 + 主内容 */
+        .app-shell { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+        .sidebar {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 12px;
+            position: sticky; top: 12px; align-self: start;
+            height: fit-content;
+        }
+        .tabs { display: flex; flex-direction: column; gap: 6px; background: transparent; box-shadow: none; margin: 0; }
         .tab {
-            flex: 1;
-            padding: 15px 20px;
-            text-align: center;
-            cursor: pointer;
-            border: none;
-            background: none;
-            font-size: 20px;
-            font-weight: 700;
-            transition: all 0.3s ease;
-        }
-        
-        .tab.active {
-            background: #667eea;
-            color: white;
+            width: 100%;
+            text-align: left;
+            padding: 12px 14px;
             border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            color: #1f2937;
+            transition: all .2s ease;
         }
-        
-        .tab:hover {
-            background: #f0f0f0;
-        }
-        
-        .tab.active:hover {
-            background: #667eea;
-        }
+        .tab:hover { background: #F9FAFB; }
+        .tab.active { background: #EEF2FF; color: var(--primary-600); border-color: #C7D2FE; }
         
         .content {
-            background: white;
-            border-radius: 10px;
-            padding: 30px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            background: var(--card);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow);
         }
         
         .section {
@@ -121,32 +130,14 @@
             margin-right: 10px;
         }
         
-        .btn-primary {
-            background: #667eea;
-            color: white;
-        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-600); }
         
-        .btn-primary:hover {
-            background: #5a6fd8;
-        }
+        .btn-success { background: var(--accent); color: #fff; }
+        .btn-success:hover { background: #059669; }
         
-        .btn-success {
-            background: #28a745;
-            color: white;
-        }
-        
-        .btn-success:hover {
-            background: #218838;
-        }
-        
-        .btn-danger {
-            background: #dc3545;
-            color: white;
-        }
-        
-        .btn-danger:hover {
-            background: #c82333;
-        }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #DC2626; }
         
         .table {
             width: 100%;
@@ -163,10 +154,7 @@
             vertical-align: middle;
         }
         
-        .table th {
-            background: #f8f9fa;
-            font-weight: bold;
-        }
+        .table th { background: #F9FAFB; font-weight: 700; }
         
         .table tr:hover {
             background: #f8f9fa;
@@ -186,20 +174,9 @@
         /* 信息列显示完整：允许换行与断词 */
         .table th.info-cell, .table td.info-cell { white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; overflow-wrap: anywhere; }
         
-        .status-success {
-            color: #28a745;
-            font-weight: bold;
-        }
-        
-        .status-warning {
-            color: #ffc107;
-            font-weight: bold;
-        }
-        
-        .status-error {
-            color: #dc3545;
-            font-weight: bold;
-        }
+        .status-success { color: var(--accent); font-weight: 700; }
+        .status-warning { color: var(--warning); font-weight: 700; }
+        .status-error { color: var(--danger); font-weight: 700; }
 
         /* 最近监控结果表专属布局修正（回退到稳定版本） */
         .recent-results-table { table-layout: fixed; }
@@ -314,8 +291,8 @@
             100% { transform: rotate(360deg); }
         }
         /* 用户状态栏 */
-        .user-bar { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin:10px 0; }
-        .user-info { color:#fff; background:#667eea; border-radius:16px; padding:4px 10px; font-size:13px; }
+        .user-bar { display:flex; justify-content:flex-end; align-items:center; gap:8px; }
+        .user-info { color:#fff; background:rgba(255,255,255,.24); border-radius:16px; padding:6px 12px; font-size:13px; }
         .logout-btn { padding:6px 10px; border:1px solid #ddd; border-radius:6px; background:#fff; cursor:pointer; font-size:13px; }
         /* 详情弹窗样式 */
         .modal-overlay {
@@ -483,25 +460,26 @@
         </div>
     </div>
     <div class="container" id="app-container" style="display:none;">
-        <div class="header">
-            <h1>网站监测系统</h1>
-            <p>全面的网站资产管理和监控解决方案</p>
+        <div class="topbar">
+            <div class="brand"><span class="brand-badge">WM</span> 网站监测系统</div>
+            <div id="user-bar" class="user-bar" style="display:none;">
+                <span id="user-info" class="user-info">未登录</span>
+                <button id="change-password-btn" class="logout-btn">更改密码</button>
+                <button id="logout-btn" class="logout-btn">退出</button>
+            </div>
         </div>
-        <div id="user-bar" class="user-bar" style="display:none;">
-            <span id="user-info" class="user-info">未登录</span>
-            <button id="change-password-btn" class="logout-btn">更改密码</button>
-            <button id="logout-btn" class="logout-btn">退出</button>
-        </div>
-        
-        <div class="tabs">
-            <button id="tab-dashboard" class="tab active" onclick="showSectionWithRoleCheck('dashboard')">仪表盘</button>
-            <button id="tab-assets" class="tab" onclick="showSectionWithRoleCheck('assets')">资产管理</button>
-            <button id="tab-monitoring" class="tab" onclick="showSectionWithRoleCheck('monitoring')">监控管理</button>
-            <button id="tab-batch-import" class="tab" onclick="showSectionWithRoleCheck('batch-import')">批量导入</button>
-            <button id="tab-reports" class="tab" onclick="showSectionWithRoleCheck('reports')">报告导出</button>
-        </div>
-        
-        <div class="content">
+        <div class="app-shell">
+            <aside class="sidebar">
+                <div class="tabs">
+                    <button id="tab-dashboard" class="tab active" onclick="showSectionWithRoleCheck('dashboard')">仪表盘</button>
+                    <button id="tab-assets" class="tab" onclick="showSectionWithRoleCheck('assets')">资产管理</button>
+                    <button id="tab-monitoring" class="tab" onclick="showSectionWithRoleCheck('monitoring')">监控管理</button>
+                    <button id="tab-batch-import" class="tab" onclick="showSectionWithRoleCheck('batch-import')">批量导入</button>
+                    <button id="tab-reports" class="tab" onclick="showSectionWithRoleCheck('reports')">报告导出</button>
+                </div>
+            </aside>
+            <main class="main">
+                <div class="content">
             <!-- 仪表盘 -->
             <div id="dashboard" class="section active">
                 <h2>系统概览</h2>
@@ -672,6 +650,8 @@
                     </select>
                 </div>
             </div>
+                </div>
+            </main>
         </div>
         
         <div class="loading" id="loading">
